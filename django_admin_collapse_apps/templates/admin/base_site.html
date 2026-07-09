@@ -1,0 +1,14 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% load django_admin_collapse_apps %}
+
+{% block extrastyle %}
+{{ block.super }}
+{% collapse_apps_stylesheet %}
+{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+{% collapse_apps_config_script %}
+{% collapse_apps_javascript %}
+{% endblock %}

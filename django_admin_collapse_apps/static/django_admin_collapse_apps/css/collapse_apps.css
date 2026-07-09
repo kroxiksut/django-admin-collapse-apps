@@ -1,0 +1,80 @@
+:root {
+  --django-admin-collapse-apps-toggle-color: currentColor;
+  --django-admin-collapse-apps-toggle-expanded-symbol: "▾";
+  --django-admin-collapse-apps-toggle-collapsed-symbol: "▸";
+  --django-admin-collapse-apps-toggle-focus-ring: currentColor;
+  --django-admin-collapse-apps-toggle-focus-ring-width: 2px;
+  --django-admin-collapse-apps-toggle-focus-ring-offset: 2px;
+  --django-admin-collapse-apps-toggle-float: right;
+  --django-admin-collapse-apps-toggle-margin-inline-start: 0.5rem;
+  --django-admin-collapse-apps-toggle-margin-inline-end: 0;
+}
+
+#nav-sidebar .django-admin-collapse-apps__caption .django-admin-collapse-apps__toggle,
+body.dashboard #content-main .django-admin-collapse-apps__caption .django-admin-collapse-apps__toggle {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: var(--django-admin-collapse-apps-toggle-color);
+  cursor: pointer;
+  float: var(--django-admin-collapse-apps-toggle-float);
+  font: inherit;
+  margin-block: 0;
+  margin-inline-end: var(--django-admin-collapse-apps-toggle-margin-inline-end);
+  margin-inline-start: var(--django-admin-collapse-apps-toggle-margin-inline-start);
+  padding: 0;
+  vertical-align: middle;
+}
+
+#nav-sidebar .django-admin-collapse-apps__caption .django-admin-collapse-apps__toggle::before,
+body.dashboard #content-main .django-admin-collapse-apps__caption .django-admin-collapse-apps__toggle::before {
+  content: var(--django-admin-collapse-apps-toggle-expanded-symbol);
+  display: inline-block;
+  min-width: 1ch;
+  text-align: center;
+}
+
+#nav-sidebar .django-admin-collapse-apps__group--collapsed .django-admin-collapse-apps__toggle::before,
+body.dashboard #content-main .django-admin-collapse-apps__group--collapsed .django-admin-collapse-apps__toggle::before {
+  content: var(--django-admin-collapse-apps-toggle-collapsed-symbol);
+}
+
+#nav-sidebar .django-admin-collapse-apps__caption .django-admin-collapse-apps__toggle:focus-visible,
+body.dashboard #content-main .django-admin-collapse-apps__caption .django-admin-collapse-apps__toggle:focus-visible {
+  outline: var(--django-admin-collapse-apps-toggle-focus-ring-width) solid var(--django-admin-collapse-apps-toggle-focus-ring);
+  outline-offset: var(--django-admin-collapse-apps-toggle-focus-ring-offset);
+}
+
+#nav-sidebar .django-admin-collapse-apps__models[hidden],
+body.dashboard #content-main .django-admin-collapse-apps__models[hidden] {
+  display: none;
+}
+
+/*
+ * On the dashboard app list each app is a <table> inside a fixed-width module.
+ * Hiding the model rows would otherwise shrink the table to the caption width,
+ * so pin it to the module width to keep collapsed apps the same size as expanded.
+ */
+body.dashboard #content-main .django-admin-collapse-apps__group table {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nav-sidebar .django-admin-collapse-apps__caption .django-admin-collapse-apps__toggle,
+  body.dashboard #content-main .django-admin-collapse-apps__caption .django-admin-collapse-apps__toggle {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  #nav-sidebar .django-admin-collapse-apps__caption .django-admin-collapse-apps__toggle,
+  body.dashboard #content-main .django-admin-collapse-apps__caption .django-admin-collapse-apps__toggle {
+    color: ButtonText;
+  }
+
+  #nav-sidebar .django-admin-collapse-apps__caption .django-admin-collapse-apps__toggle:focus-visible,
+  body.dashboard #content-main .django-admin-collapse-apps__caption .django-admin-collapse-apps__toggle:focus-visible {
+    outline-color: Highlight;
+  }
+}

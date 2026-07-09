@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install quality dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[quality]"
+      - name: Install JavaScript test dependencies
+        run: npm ci
+      - name: Run Python quality checks
+        run: python -m ruff check .
+      - name: Run JavaScript syntax checks
+        run: npm run check:js
+      - name: Run JavaScript runtime tests
+        run: npm test
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python-version: "3.10"
+            django-version: "4.2.*"
+          - python-version: "3.10"
+            django-version: "5.0.*"
+          - python-version: "3.10"
+            django-version: "5.1.*"
+          - python-version: "3.10"
+            django-version: "5.2.*"
+          - python-version: "3.11"
+            django-version: "4.2.*"
+          - python-version: "3.11"
+            django-version: "5.0.*"
+          - python-version: "3.11"
+            django-version: "5.1.*"
+          - python-version: "3.11"
+            django-version: "5.2.*"
+          - python-version: "3.12"
+            django-version: "4.2.*"
+          - python-version: "3.12"
+            django-version: "5.0.*"
+          - python-version: "3.12"
+            django-version: "5.1.*"
+          - python-version: "3.12"
+            django-version: "5.2.*"
+          - python-version: "3.12"
+            django-version: "6.0.*"
+          - python-version: "3.13"
+            django-version: "5.1.*"
+          - python-version: "3.13"
+            django-version: "5.2.*"
+          - python-version: "3.13"
+            django-version: "6.0.*"
+          - python-version: "3.14"
+            django-version: "6.0.*"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "Django==${{ matrix.django-version }}" pytest
+      - name: Run tests
+        run: python -m pytest
+
+  js-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "Django>=5.2,<6.1" ".[playwright]"
+      - name: Install Playwright browser
+        run: python -m playwright install --with-deps chromium
+      - name: Run browser smoke test
+        run: python -m pytest -m playwright
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build package
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+      - name: Check package metadata
+        run: python -m twine check dist/*
+      - name: Verify built artifacts contain package assets
+        run: python tests/verify_artifacts.py dist
+      - name: Smoke install built wheel
+        run: |
+          python -m venv .venv
+          . .venv/bin/activate
+          python -m pip install --upgrade pip
+          python -m pip install dist/*.whl
+          mkdir smoke-check
+          cd smoke-check
+          python ../tests/smoke_installed_package.py
+      - name: Smoke install built sdist
+        run: |
+          python -m venv .venv-sdist
+          . .venv-sdist/bin/activate
+          python -m pip install --upgrade pip
+          python -m pip install dist/*.tar.gz
+          mkdir smoke-check-sdist
+          cd smoke-check-sdist
+          python ../tests/smoke_installed_package.py

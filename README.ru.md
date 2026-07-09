@@ -1,0 +1,199 @@
+# django-admin-collapse-apps
+
+[![PyPI version](https://img.shields.io/pypi/v/django-admin-collapse-apps.svg)](https://pypi.org/project/django-admin-collapse-apps/)
+[![Python versions](https://img.shields.io/pypi/pyversions/django-admin-collapse-apps.svg)](https://pypi.org/project/django-admin-collapse-apps/)
+[![Django versions](https://img.shields.io/badge/Django-4.2%20%7C%205.0%20%7C%205.1%20%7C%205.2%20%7C%206.0-092E20.svg)](https://www.djangoproject.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+**Сворачиваемые группы приложений в стандартном сайдбаре админки Django — без темы, без jQuery, без серверного состояния.**
+
+[English](README.md) · 📖 **Русский**
+
+`django-admin-collapse-apps` добавляет небольшую кнопку-переключатель к каждой
+группе приложений в стандартном сайдбаре админки Django (и в списке приложений
+на дашборде), чтобы вы могли сворачивать редко используемые приложения. Пакет
+**дополняет** штатный сайдбар, а не заменяет его, и остаётся полностью рабочим
+при отключённом JavaScript.
+
+| Развёрнуто | Свёрнуто |
+| :---: | :---: |
+| ![Сайдбар админки со всеми развёрнутыми группами](https://raw.githubusercontent.com/kroxiksut/django-admin-collapse-apps/main/docs/assets/admin-sidebar-expanded.png) | ![Сайдбар админки со свёрнутыми Catalog и Orders](https://raw.githubusercontent.com/kroxiksut/django-admin-collapse-apps/main/docs/assets/admin-sidebar-collapsed.png) |
+
+## Возможности
+
+- **Работает без настройки.** Установите приложение — и у каждой подходящей группы появится переключатель.
+- **Не вмешивается.** Сохраняет структуру сайдбара, права доступа, порядок и поиск Django без изменений.
+- **Запоминает выбор.** Состояние сворачивания хранится в одной cookie браузера.
+- **Прогрессивное улучшение.** Без JavaScript сайдбар остаётся полностью развёрнутым и рабочим.
+- **Доступность.** Настоящие кнопки `<button>` с синхронизированными `aria-expanded` / `aria-controls`, поддержкой клавиатуры и видимым фокусом.
+- **Совместимо с поиском.** Поиск по сайдбару по-прежнему показывает модели внутри свёрнутых групп, а затем восстанавливает ваше состояние.
+- **Настраиваемо.** Работает со светлой и тёмной темами админки; несколько неймспейснутых CSS-переменных позволяют перестилизовать переключатель.
+
+### Чего пакет намеренно не делает
+
+- Не заменяет полный шаблон сайдбара админки.
+- Не добавляет jQuery, иконочные шрифты, CDN-ресурсы или иные фронтенд-зависимости.
+- Не хранит состояние на сервере (в MVP — только одна cookie).
+- Не трогает права доступа, порядок моделей и брендинг вашего проекта.
+
+## Требования
+
+- Python 3.10 – 3.14
+- Django 4.2, 5.0, 5.1, 5.2 или 6.0
+
+## Установка
+
+```console
+python -m pip install django-admin-collapse-apps
+```
+
+Добавьте приложение в `INSTALLED_APPS` **перед** `django.contrib.admin`, чтобы
+Django обнаружил расширение шаблона `admin/base_site.html` из пакета:
+
+```python
+INSTALLED_APPS = [
+    "django_admin_collapse_apps",
+    "django.contrib.admin",
+    # ...
+]
+```
+
+Готово. Откройте любую страницу админки — у каждой группы приложений в сайдбаре
+теперь есть переключатель. Дополнительная настройка не требуется.
+
+## Настройка
+
+По умолчанию сворачиваются все группы приложений. Чтобы ограничить переключатели
+конкретными приложениями, задайте `ADMIN_COLLAPSE_APPS` — список **меток
+приложений** (app labels):
+
+```python
+ADMIN_COLLAPSE_APPS = ["auth", "orders", "catalog"]
+```
+
+Правила нормализации:
+
+| Значение | Результат |
+| --- | --- |
+| не задано / `None` / `[]` / `()` | сворачиваются все приложения сайдбара |
+| `list` / `tuple` меток приложений | сворачиваются только указанные |
+| обычная строка вроде `"auth"` | **недопустимо** — не разбивается на символы |
+| пустые записи или из одних пробелов | **недопустимо** |
+
+Метки очищаются от окружающих пробелов и дедуплицируются (остаётся первое
+вхождение). Недопустимые значения безопасно откатываются к поведению «все
+приложения», а система проверок Django сообщает о проблеме как
+`django_admin_collapse_apps.E001` при запуске `manage.py check`.
+
+> **Подсказка:** метка приложения — это сегмент в URL админки: `/admin/auth/user/`
+> относится к приложению `auth`, а `/admin/support/ticket/` — к `support`.
+> Используйте именно app label, а не отображаемое имя или путь импорта.
+
+## Как это работает
+
+1. Настройка один раз нормализуется на сервере в небольшой JSON
+   (`{mode, allApps, appLabels}`), который шаблон `admin/base_site.html` из пакета
+   выводит в элемент `<script type="application/json">`.
+2. Рантайм на чистом JavaScript читает этот JSON и работает только со
+   стандартными контейнерами списков приложений Django: `#nav-sidebar` на
+   страницах моделей и `#content-main` на дашборде (определяется по классу
+   `dashboard` у `body`, поэтому работает на Django 4.2 – 6.0). На остальных
+   страницах он молча завершается.
+3. Он вставляет по одному доступному переключателю на подходящую группу,
+   восстанавливает состояние из cookie `django_admin_collapsed_apps` и
+   поддерживает эту cookie в актуальном состоянии при сворачивании и разворачивании.
+
+Cookie хранит только метки приложений через запятую, использует `SameSite=Lax`
+(и добавляет `Secure` на HTTPS) и удаляется полностью, когда ничего не свёрнуто.
+
+## Кастомизация переключателя
+
+Стайлшит предоставляет неймспейснутые CSS-переменные. Переопределяйте их в своём
+CSS админки (подключённом после стайлшита пакета):
+
+```css
+:root {
+    --django-admin-collapse-apps-toggle-color: currentColor;
+    --django-admin-collapse-apps-toggle-expanded-symbol: "▾";
+    --django-admin-collapse-apps-toggle-collapsed-symbol: "▸";
+    --django-admin-collapse-apps-toggle-focus-ring: currentColor;
+    --django-admin-collapse-apps-toggle-focus-ring-width: 2px;
+    --django-admin-collapse-apps-toggle-focus-ring-offset: 2px;
+    --django-admin-collapse-apps-toggle-float: right;
+    --django-admin-collapse-apps-toggle-margin-inline-start: 0.5rem;
+    --django-admin-collapse-apps-toggle-margin-inline-end: 0;
+}
+```
+
+Например, чтобы использовать ASCII-символы или разместить переключатель перед
+именем приложения:
+
+```css
+:root {
+    --django-admin-collapse-apps-toggle-expanded-symbol: "v";
+    --django-admin-collapse-apps-toggle-collapsed-symbol: ">";
+    --django-admin-collapse-apps-toggle-float: left;
+    --django-admin-collapse-apps-toggle-margin-inline-start: 0;
+    --django-admin-collapse-apps-toggle-margin-inline-end: 0.35rem;
+}
+```
+
+Стайлшит ограничен селекторами `#nav-sidebar`, `body.dashboard #content-main` и
+собственными классами пакета, а также учитывает `prefers-reduced-motion` и
+`forced-colors`.
+
+## Свой `admin/base_site.html`
+
+Если ваш проект уже переопределяет `admin/base_site.html` и сохраняет блоки
+`extrahead`/`extrastyle` через `{{ block.super }}`, ассеты пакета всё равно
+подхватываются автоматически. Если же ваш шаблон полностью владеет этими блоками,
+подключите ассеты явно:
+
+```django
+{% extends "admin/base_site.html" %}
+{% load django_admin_collapse_apps %}
+
+{% block extrahead %}
+{{ block.super }}
+{% collapse_apps_assets %}
+{% endblock %}
+```
+
+`collapse_apps_assets` выводит стайлшит, JSON-конфиг и скрипт вместе. Для более
+точного размещения доступны низкоуровневые теги `collapse_apps_stylesheet`,
+`collapse_apps_config_script` и `collapse_apps_javascript`. Не копируйте полный
+шаблон сайдбара Django только ради подключения этого пакета.
+
+## Демо-проект
+
+В репозитории есть небольшой демо-проект (`catalog`, `orders`, `support`,
+`reports` и стандартное приложение `auth`) для ручной проверки и скриншотов:
+
+```console
+python demo/manage.py migrate --run-syncdb
+python demo/bootstrap_demo.py
+python demo/manage.py runserver
+```
+
+Войдите на http://127.0.0.1:8000/admin/ с логином `admin` / `admin`. Режим по
+умолчанию (`demo_project.settings.all_apps`) делает сворачиваемыми все
+приложения; `demo_project.settings.selected_apps` ограничивает переключатели
+приложениями `catalog` и `orders`.
+
+## Разработка
+
+```console
+python -m pip install -e ".[quality]"
+python -m ruff check .        # линтер
+npm run check:js              # проверка синтаксиса JavaScript (Node --check)
+python -m pytest              # тесты (Django настраивается сам, без плагина)
+python -m build               # сборка wheel + sdist
+```
+
+Набор тестов ориентирован на поведение: нормализация настройки, рендеринг
+шаблонных тегов, сквозная интеграция с админкой, демо-проект, метаданные пакета
+и небольшой набор проверок статических ассетов.
+
+## Лицензия
+
+MIT — см. [LICENSE](LICENSE).

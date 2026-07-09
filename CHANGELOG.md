@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to `django-admin-collapse-apps` should be documented in
+this file.
+
+This project adheres to [Semantic Versioning](https://semver.org/).
+Compatibility notes must distinguish this package's tested target matrix from
+Django's separate upstream support status.
+
+## 0.1.0 - 2026-07-09
+
+### Added
+
+- Initial installable Django app package with collapsible app groups for the
+  standard Django Admin sidebar.
+- `ADMIN_COLLAPSE_APPS` setting normalization and Django system checks for
+  invalid values.
+- Namespaced admin template tags, stylesheet, and vanilla JavaScript runtime.
+- Cookie-backed collapsed state using `django_admin_collapsed_apps`.
+- Sidebar search compatibility, missing-sidebar safe exits, and idempotent
+  runtime initialization.
+- Demo project covering all-app and selected-app configurations.
+- Bilingual README (English `README.md` and Russian `README.ru.md`).
+- CI matrix for the tested package compatibility target.
+- Package artifact checks for templates, static files, and source-only demo
+  documentation assets.
+- Reusable local release-check runner for test, build, metadata, artifact, and
+  smoke-install validation.
+- UTF-8 regression coverage for the default Unicode toggle symbols.
+- Quality checks for Python linting through Ruff and JavaScript syntax through
+  Node's built-in checker.
+
+### Compatibility
+
+- Package compatibility target: Django `4.2`, `5.0`, `5.1`, `5.2`, and `6.0`.
+- Package metadata declares the matching dependency bound:
+  `Django>=4.2,<6.1`.
+- Tested Python/Django combinations are defined in `.github/workflows/ci.yml`
+  and summarized in `README.md`.
+- These are package-level compatibility claims only. If any targeted Django
+  branch is no longer supported upstream by Django at release time, release
+  notes must say so explicitly instead of implying upstream support.
+
+### Release Checklist
+
+- Run `python -m pytest`.
+- Run `python -m build`.
+- Run `python -m twine check dist/*`.
+- Run `python tests/verify_artifacts.py dist`.
+- Run `python tests/release_check.py` before tagging a release.
+- Smoke-install both built artifacts from outside the repository checkout.
+- Confirm `README.md`, this changelog, `pyproject.toml`, and the CI matrix
+  describe the same Django and Python compatibility target.

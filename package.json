@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "scripts": {
+    "check:js": "node --check django_admin_collapse_apps/static/django_admin_collapse_apps/js/collapse_apps.js",
+    "test": "node --test \"tests/js/*.test.mjs\""
+  },
+  "devDependencies": {
+    "jsdom": "^29.0.0"
+  }
+}
