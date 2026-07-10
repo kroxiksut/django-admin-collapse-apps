@@ -26,9 +26,21 @@ EXPECTED_SDIST_ONLY_MEMBERS = {
     "docs/assets/admin-sidebar-collapsed.png",
 }
 
+# Repo-only trees and files that must never leak into the runtime wheel. The
+# wheel target is limited to the runtime package, so these act as a regression
+# guard against an accidental packaging-config change re-including them.
 WHEEL_FORBIDDEN_PREFIXES = (
     "demo/",
     "docs/",
+    "tests/",
+    ".github/",
+)
+
+WHEEL_FORBIDDEN_MEMBERS = frozenset(
+    {
+        "package.json",
+        "package-lock.json",
+    }
 )
 
 
@@ -68,6 +80,7 @@ def verify_artifacts(dist_dir: pathlib.Path) -> None:
         member
         for member in wheel_members
         if member.startswith(WHEEL_FORBIDDEN_PREFIXES)
+        or member in WHEEL_FORBIDDEN_MEMBERS
     )
     if unexpected_in_wheel:
         raise SystemExit(

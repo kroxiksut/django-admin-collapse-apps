@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-admin-collapse-apps"
-version = "0.1.0"
+version = "0.1.1"
 description = "Add collapsible app groups to Django's built-in admin sidebar."
 readme = "README.md"
 license = "MIT"
@@ -74,21 +74,30 @@ include = [
 packages = ["django_admin_collapse_apps"]
 
 [tool.hatch.build.targets.sdist]
+# The sdist is a full source distribution: it carries everything needed to run
+# the complete Python and JavaScript check suites (pytest + `npm ci && npm test`)
+# from an unpacked tarball.
 include = [
   "/django_admin_collapse_apps/**/*.py",
   "/django_admin_collapse_apps/py.typed",
   "/django_admin_collapse_apps/templates/**/*.html",
   "/django_admin_collapse_apps/static/**/*",
   "/tests/**/*.py",
+  "/tests/js/**/*.mjs",
   "/demo/**/*.py",
   "/demo/**/*.md",
   "/docs/assets/admin-sidebar-expanded.png",
   "/docs/assets/admin-sidebar-collapsed.png",
+  "/docs/ai/**/*.md",
   "/.github/workflows/ci.yml",
   "/package.json",
+  "/package-lock.json",
   "/CHANGELOG.md",
   "/README.md",
   "/README.ru.md",
+  "/SECURITY.md",
+  "/RELEASE.md",
+  "/CONTRIBUTING.md",
   "/LICENSE",
 ]
 

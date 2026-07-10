@@ -1,0 +1,5 @@
+{% extends "admin/base_site.html" %}
+{# Simulates a host project that overrides base_site.html but preserves the
+   Django blocks with {{ block.super }}. The package assets must still appear
+   through the template inheritance chain. #}
+{% block extrahead %}{{ block.super }}<meta name="custom-base-site-override" content="1">{% endblock %}

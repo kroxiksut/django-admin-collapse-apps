@@ -20,13 +20,23 @@
   var MODELS_CLASS = "django-admin-collapse-apps__models";
   var TOGGLE_CLASS = "django-admin-collapse-apps__toggle";
   var SEARCH_ACTIVE_CLASS = "django-admin-collapse-apps--search-active";
+  var COOKIE_NAMESPACE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
   var globalState = window[NAMESPACE] || {};
+
+  function resolveCookieName(namespace) {
+    if (typeof namespace === "string" && COOKIE_NAMESPACE_PATTERN.test(namespace)) {
+      return COOKIE_NAME + "_" + namespace;
+    }
+    return COOKIE_NAME;
+  }
 
   function defaultConfig() {
     return {
       mode: "all",
       allApps: true,
       appLabels: [],
+      cookieNamespace: "",
+      cookieName: COOKIE_NAME,
     };
   }
 
@@ -42,12 +52,19 @@
         return defaultConfig();
       }
 
+      var namespace = typeof parsed.cookieNamespace === "string"
+        && COOKIE_NAMESPACE_PATTERN.test(parsed.cookieNamespace)
+        ? parsed.cookieNamespace
+        : "";
+
       return {
         mode: parsed.mode === "explicit" ? "explicit" : "all",
         allApps: parsed.allApps !== false,
         appLabels: Array.isArray(parsed.appLabels) ? parsed.appLabels.filter(function (item) {
           return typeof item === "string";
         }) : [],
+        cookieNamespace: namespace,
+        cookieName: resolveCookieName(namespace),
       };
     } catch (error) {
       return defaultConfig();
@@ -98,9 +115,9 @@
     return null;
   }
 
-  function parseCollapsedAppLabels(doc) {
+  function parseCollapsedAppLabels(doc, cookieName) {
     try {
-      var rawValue = readCookieValue(doc, COOKIE_NAME);
+      var rawValue = readCookieValue(doc, cookieName || COOKIE_NAME);
       if (!rawValue) {
         return [];
       }
@@ -135,8 +152,8 @@
     }).join(",");
   }
 
-  function buildCookieString(doc, labels) {
-    var cookie = COOKIE_NAME + "=";
+  function buildCookieString(doc, labels, cookieName) {
+    var cookie = (cookieName || COOKIE_NAME) + "=";
     if (labels.length > 0) {
       cookie += encodeCollapsedAppLabels(labels);
       cookie += "; Max-Age=" + COOKIE_MAX_AGE;
@@ -151,9 +168,9 @@
     return cookie;
   }
 
-  function writeCollapsedAppLabels(doc, labels) {
+  function writeCollapsedAppLabels(doc, labels, cookieName) {
     try {
-      doc.cookie = buildCookieString(doc, labels);
+      doc.cookie = buildCookieString(doc, labels, cookieName);
     } catch (error) {
       return false;
     }
@@ -252,14 +269,14 @@
     return labels;
   }
 
-  function syncCookie(doc, groupStates) {
-    return writeCollapsedAppLabels(doc, collectCollapsedLabels(groupStates));
+  function syncCookie(doc, groupStates, cookieName) {
+    return writeCollapsedAppLabels(doc, collectCollapsedLabels(groupStates), cookieName);
   }
 
   function setUserCollapsed(groupState, nextValue, sidebarState) {
     groupState.userCollapsed = Boolean(nextValue);
     renderGroupState(groupState, sidebarState.searchActive);
-    syncCookie(sidebarState.documentRef, sidebarState.groupStates);
+    syncCookie(sidebarState.documentRef, sidebarState.groupStates, sidebarState.cookieName);
   }
 
   function ensureToggleButton(doc, groupElement, modelContainer, appLabel, appTitle, sidebarState) {
@@ -299,7 +316,7 @@
   }
 
   function applyStoredState(sidebarState) {
-    var collapsedLabels = parseCollapsedAppLabels(sidebarState.documentRef);
+    var collapsedLabels = parseCollapsedAppLabels(sidebarState.documentRef, sidebarState.cookieName);
     var collapsedLookup = Object.create(null);
 
     for (var index = 0; index < collapsedLabels.length; index += 1) {
@@ -314,7 +331,7 @@
   }
 
   function syncUserCollapsedFromCookie(sidebarState) {
-    var collapsedLabels = parseCollapsedAppLabels(sidebarState.documentRef);
+    var collapsedLabels = parseCollapsedAppLabels(sidebarState.documentRef, sidebarState.cookieName);
     var collapsedLookup = Object.create(null);
 
     for (var index = 0; index < collapsedLabels.length; index += 1) {
@@ -365,6 +382,7 @@
       documentRef: doc,
       sidebarElement: appListElement,
       searchActive: false,
+      cookieName: (config && config.cookieName) || COOKIE_NAME,
       groupStates: [],
       groupIndex: Object.create(null),
     };
@@ -475,6 +493,7 @@
     initializeSidebar: initializeSidebar,
     parseCollapsedAppLabels: parseCollapsedAppLabels,
     renderGroupState: renderGroupState,
+    resolveCookieName: resolveCookieName,
   };
 
   window[NAMESPACE] = globalState;

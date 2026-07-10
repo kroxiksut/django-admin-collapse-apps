@@ -42,6 +42,25 @@ def test_get_runtime_config_uses_current_policy() -> None:
     }
 
 
+def test_get_runtime_config_omits_cookie_namespace_by_default() -> None:
+    assert "cookieNamespace" not in get_runtime_config()
+
+
+@override_settings(ADMIN_COLLAPSE_APPS_COOKIE_NAMESPACE="backoffice")
+def test_get_runtime_config_includes_cookie_namespace_when_set() -> None:
+    assert get_runtime_config() == {
+        "mode": MODE_ALL,
+        "allApps": True,
+        "appLabels": [],
+        "cookieNamespace": "backoffice",
+    }
+
+
+@override_settings(ADMIN_COLLAPSE_APPS_COOKIE_NAMESPACE="bad namespace!")
+def test_get_runtime_config_drops_invalid_cookie_namespace() -> None:
+    assert "cookieNamespace" not in get_runtime_config()
+
+
 @override_settings(ADMIN_COLLAPSE_APPS=["auth", "orders"])
 def test_template_tag_renders_runtime_config_script() -> None:
     template = Template("{% load django_admin_collapse_apps %}{% collapse_apps_config_script %}")

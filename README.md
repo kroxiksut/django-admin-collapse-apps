@@ -1,5 +1,6 @@
 # django-admin-collapse-apps
 
+[![CI](https://github.com/kroxiksut/django-admin-collapse-apps/actions/workflows/ci.yml/badge.svg)](https://github.com/kroxiksut/django-admin-collapse-apps/actions/workflows/ci.yml)
 [![PyPI version](https://img.shields.io/pypi/v/django-admin-collapse-apps.svg)](https://pypi.org/project/django-admin-collapse-apps/)
 [![Python versions](https://img.shields.io/pypi/pyversions/django-admin-collapse-apps.svg)](https://pypi.org/project/django-admin-collapse-apps/)
 [![Django versions](https://img.shields.io/badge/Django-4.2%20%7C%205.0%20%7C%205.1%20%7C%205.2%20%7C%206.0-092E20.svg)](https://www.djangoproject.com/)
@@ -87,6 +88,27 @@ Django's system check framework reports the problem as
 > belongs to the `auth` app, `/admin/support/ticket/` to the `support` app. Use
 > app labels, not verbose names or import paths.
 
+If you list an app label that is not installed, Django's system check reports it
+as a warning (`django_admin_collapse_apps.W001`) — the entry simply never
+matches a sidebar group.
+
+### Multiple admin sites on one domain
+
+Collapsed state is stored in a single cookie named `django_admin_collapsed_apps`.
+If you run more than one admin instance on the same domain (for example under
+different path prefixes) and want each to keep independent state, set a cookie
+namespace:
+
+```python
+ADMIN_COLLAPSE_APPS_COOKIE_NAMESPACE = "backoffice"
+```
+
+The cookie is then named `django_admin_collapsed_apps_backoffice`. The namespace
+must be a short token of ASCII letters, digits, hyphen, or underscore (1–64
+characters); an invalid value is reported as
+`django_admin_collapse_apps.W002` and safely falls back to the default cookie
+name.
+
 ## How it works
 
 1. The setting is normalized once on the server into a small JSON payload
@@ -161,6 +183,55 @@ together. The lower-level tags `collapse_apps_stylesheet`,
 you need finer placement. Don't copy Django's full sidebar template just to
 enable this package.
 
+## Third-party admin themes
+
+This package enhances Django's **built-in** admin sidebar; it does not replace
+it. Whether it works with a third-party theme depends on how that theme renders
+navigation:
+
+- **Themes that keep the stock sidebar markup** (a `#nav-sidebar` nav with
+  `app-<label>` groups, and/or a `body.dashboard #content-main` app list) work
+  as-is — for example projects that only restyle the standard admin with CSS.
+- **Themes that replace the sidebar** with their own navigation component
+  (e.g. Jazzmin, django-admin-interface's custom nav, Grappelli, Unfold) render
+  a different DOM, so the runtime finds no eligible groups and exits quietly. It
+  will not break the theme, but it also has nothing to collapse. Those themes
+  usually ship their own menu-collapsing feature — use that instead.
+
+If a theme only overrides `admin/base_site.html`, keep Django's
+`extrahead`/`extrastyle` blocks (or load the assets explicitly as shown above)
+and the standard sidebar continues to work. The runtime is idempotent and scoped
+to package-owned DOM hooks, so it is safe to leave enabled even when a page has
+no collapsible groups.
+
+## Troubleshooting
+
+### Toggles do not appear
+
+Make sure `django_admin_collapse_apps` is listed **before**
+`django.contrib.admin` in `INSTALLED_APPS`. The package provides its admin
+templates and static assets through that ordering.
+
+### I use a custom `admin/base_site.html`
+
+Keep `{{ block.super }}` in both the `extrahead` and `extrastyle` blocks, or
+load the assets explicitly with `{% collapse_apps_assets %}` (see
+[Custom `admin/base_site.html`](#custom-adminbase_sitehtml)).
+
+### Static files are missing in production
+
+Run `python manage.py collectstatic` and confirm your static-files setup serves
+`django_admin_collapse_apps/css/collapse_apps.css` and
+`django_admin_collapse_apps/js/collapse_apps.js`.
+`python manage.py findstatic django_admin_collapse_apps/js/collapse_apps.js`
+should print a path.
+
+### The aria-label / tooltip text is in English
+
+The toggle's accessible label and tooltip are currently English-only
+("Expand …" / "Collapse …"); the visible control is a language-neutral symbol.
+Full localization is planned for a future release.
+
 ## Demo project
 
 The repository ships a small demo project (`catalog`, `orders`, `support`,
@@ -190,6 +261,12 @@ python -m build               # build wheel + sdist
 The test suite is behavior-focused: configuration normalization, template-tag
 rendering, end-to-end admin integration, the demo project, packaging metadata,
 and a small set of static-asset guards.
+
+## AI integration guides
+
+Wiring this package in with an AI coding agent? Point it at [`docs/ai/`](docs/ai/README.md)
+— concise, English-only integration/presentation/runtime guides written for AI
+tooling.
 
 ## License
 

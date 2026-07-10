@@ -136,6 +136,56 @@ test("collapsing on the dashboard writes a cookie a later page can restore", () 
   assert.ok(isCollapsed(second.document.getElementById("nav-sidebar"), "support"));
 });
 
+// --- cookie namespace -----------------------------------------------------
+
+test("cookie namespace suffixes the cookie name for reads and writes", () => {
+  const config = {
+    mode: "all",
+    allApps: true,
+    appLabels: [],
+    cookieNamespace: "backoffice",
+  };
+  const namespacedName = `${COOKIE_NAME}_backoffice`;
+
+  const first = buildFixture({ config, withSidebar: false });
+  assert.equal(first.runtime.config.cookieName, namespacedName);
+
+  const dashboard = first.document.querySelector("#content-main");
+  toggleIn(dashboard, "support").click();
+  assert.equal(cookiePairs(first.window), `${namespacedName}=support`);
+
+  // A later page carrying the namespaced cookie restores that state.
+  const second = buildFixture({ config, cookie: `${namespacedName}=support` });
+  assert.ok(isCollapsed(second.document.getElementById("nav-sidebar"), "support"));
+});
+
+test("cookie namespace isolates state from the default cookie name", () => {
+  const config = {
+    mode: "all",
+    allApps: true,
+    appLabels: [],
+    cookieNamespace: "backoffice",
+  };
+  // A cookie under the un-namespaced name must not leak into a namespaced admin.
+  const { document } = buildFixture({ config, cookie: `${COOKIE_NAME}=auth` });
+
+  assert.equal(isCollapsed(document.getElementById("nav-sidebar"), "auth"), false);
+});
+
+test("invalid cookie namespace falls back to the default cookie name", () => {
+  const config = {
+    mode: "all",
+    allApps: true,
+    appLabels: [],
+    cookieNamespace: "bad namespace!",
+  };
+  const { runtime } = buildFixture({ config, withSidebar: false });
+
+  assert.equal(runtime.config.cookieName, COOKIE_NAME);
+  assert.equal(runtime.__test.resolveCookieName("bad namespace!"), COOKIE_NAME);
+  assert.equal(runtime.__test.resolveCookieName("ok_1"), `${COOKIE_NAME}_ok_1`);
+});
+
 // --- eligibility ----------------------------------------------------------
 
 test("explicit mode only toggles the configured app labels", () => {

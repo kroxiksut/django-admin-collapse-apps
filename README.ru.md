@@ -1,5 +1,6 @@
 # django-admin-collapse-apps
 
+[![CI](https://github.com/kroxiksut/django-admin-collapse-apps/actions/workflows/ci.yml/badge.svg)](https://github.com/kroxiksut/django-admin-collapse-apps/actions/workflows/ci.yml)
 [![PyPI version](https://img.shields.io/pypi/v/django-admin-collapse-apps.svg)](https://pypi.org/project/django-admin-collapse-apps/)
 [![Python versions](https://img.shields.io/pypi/pyversions/django-admin-collapse-apps.svg)](https://pypi.org/project/django-admin-collapse-apps/)
 [![Django versions](https://img.shields.io/badge/Django-4.2%20%7C%205.0%20%7C%205.1%20%7C%205.2%20%7C%206.0-092E20.svg)](https://www.djangoproject.com/)
@@ -89,6 +90,27 @@ ADMIN_COLLAPSE_APPS = ["auth", "orders", "catalog"]
 > относится к приложению `auth`, а `/admin/support/ticket/` — к `support`.
 > Используйте именно app label, а не отображаемое имя или путь импорта.
 
+Если указать метку приложения, которого нет в `INSTALLED_APPS`, система проверок
+Django сообщит об этом предупреждением (`django_admin_collapse_apps.W001`) —
+такая запись просто никогда не совпадёт с группой сайдбара.
+
+### Несколько админок на одном домене
+
+Состояние сворачивания хранится в одной cookie с именем
+`django_admin_collapsed_apps`. Если на одном домене работает несколько экземпляров
+админки (например, под разными префиксами путей) и нужно, чтобы каждый хранил
+своё состояние, задайте пространство имён для cookie:
+
+```python
+ADMIN_COLLAPSE_APPS_COOKIE_NAMESPACE = "backoffice"
+```
+
+Тогда cookie будет называться `django_admin_collapsed_apps_backoffice`.
+Пространство имён — короткий токен из ASCII-букв, цифр, дефиса или подчёркивания
+(1–64 символа); недопустимое значение сообщается как
+`django_admin_collapse_apps.W002` и безопасно откатывается к имени cookie по
+умолчанию.
+
 ## Как это работает
 
 1. Настройка один раз нормализуется на сервере в небольшой JSON
@@ -164,6 +186,55 @@ CSS админки (подключённом после стайлшита па�
 `collapse_apps_config_script` и `collapse_apps_javascript`. Не копируйте полный
 шаблон сайдбара Django только ради подключения этого пакета.
 
+## Сторонние темы админки
+
+Пакет расширяет **встроенный** сайдбар админки Django, а не заменяет его.
+Совместимость со сторонней темой зависит от того, как она отображает навигацию:
+
+- **Темы, сохраняющие стандартную разметку сайдбара** (nav `#nav-sidebar` с
+  группами `app-<label>` и/или список приложений `body.dashboard #content-main`),
+  работают как есть — например, темы, которые лишь перекрашивают стандартную
+  админку через CSS.
+- **Темы, заменяющие сайдбар** собственным компонентом навигации (например,
+  Jazzmin, кастомная навигация django-admin-interface, Grappelli, Unfold),
+  выводят другой DOM, поэтому рантайм не находит подходящих групп и молча
+  завершается. Тему это не ломает, но и сворачивать нечего. У таких тем обычно
+  есть собственная функция сворачивания меню — используйте её.
+
+Если тема лишь переопределяет `admin/base_site.html`, сохраните блоки
+`extrahead`/`extrastyle` Django (или подключите ассеты явно, как показано выше),
+и стандартный сайдбар продолжит работать. Рантайм идемпотентен и ограничен
+собственными DOM-хуками пакета, поэтому его безопасно оставлять включённым, даже
+если на странице нет сворачиваемых групп.
+
+## Устранение неполадок
+
+### Переключатели не появляются
+
+Убедитесь, что `django_admin_collapse_apps` стоит в `INSTALLED_APPS` **до**
+`django.contrib.admin`. Именно этот порядок обеспечивает подключение шаблонов
+админки и статики пакета.
+
+### Я использую свой `admin/base_site.html`
+
+Сохраните `{{ block.super }}` в блоках `extrahead` и `extrastyle` либо подключите
+ассеты явно через `{% collapse_apps_assets %}` (см.
+[Свой `admin/base_site.html`](#свой-adminbase_sitehtml)).
+
+### В продакшене нет статики
+
+Выполните `python manage.py collectstatic` и проверьте, что раздача статики
+отдаёт `django_admin_collapse_apps/css/collapse_apps.css` и
+`django_admin_collapse_apps/js/collapse_apps.js`. Команда
+`python manage.py findstatic django_admin_collapse_apps/js/collapse_apps.js`
+должна вывести путь.
+
+### Текст aria-label / всплывающей подсказки на английском
+
+Доступная подпись и подсказка переключателя сейчас только на английском
+(«Expand …» / «Collapse …»); видимый элемент — нейтральный к языку символ. Полная
+локализация запланирована на будущий релиз.
+
 ## Демо-проект
 
 В репозитории есть небольшой демо-проект (`catalog`, `orders`, `support`,
@@ -193,6 +264,12 @@ python -m build               # сборка wheel + sdist
 Набор тестов ориентирован на поведение: нормализация настройки, рендеринг
 шаблонных тегов, сквозная интеграция с админкой, демо-проект, метаданные пакета
 и небольшой набор проверок статических ассетов.
+
+## Инструкции для ИИ
+
+Подключаете пакет с помощью ИИ-агента? Направьте его на
+[`docs/ai/`](docs/ai/README.ru.md) — краткие англоязычные гайды по интеграции,
+внешнему виду и браузерному слою, написанные для ИИ-инструментов.
 
 ## Лицензия
 

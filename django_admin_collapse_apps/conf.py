@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Final
 
 from django.conf import settings
 
 SETTING_NAME: Final = "ADMIN_COLLAPSE_APPS"
+COOKIE_NAMESPACE_SETTING_NAME: Final = "ADMIN_COLLAPSE_APPS_COOKIE_NAMESPACE"
 RUNTIME_CONFIG_ELEMENT_ID: Final = "django-admin-collapse-apps-config"
 
 MODE_ALL: Final = "all"
 MODE_EXPLICIT: Final = "explicit"
+
+# A cookie namespace becomes part of the cookie name, so it must stay within a
+# conservative cookie-token charset. Keep this in sync with the browser-side
+# guard in collapse_apps.js.
+_COOKIE_NAMESPACE_PATTERN: Final = re.compile(r"\A[A-Za-z0-9_-]{1,64}\Z")
 
 
 @dataclass(frozen=True)
@@ -91,12 +98,69 @@ def get_collapse_apps_policy() -> CollapseAppsPolicy:
     return normalize_admin_collapse_apps(raw_value)
 
 
+@dataclass(frozen=True)
+class CookieNamespace:
+    value: str = ""
+    invalid_reason: str | None = None
+
+
+def normalize_cookie_namespace(raw_value: object) -> CookieNamespace:
+    if raw_value is None:
+        return CookieNamespace()
+
+    if not isinstance(raw_value, str):
+        return CookieNamespace(
+            invalid_reason=f"{COOKIE_NAMESPACE_SETTING_NAME} must be a string.",
+        )
+
+    namespace = raw_value.strip()
+    if not namespace:
+        return CookieNamespace()
+
+    if not _COOKIE_NAMESPACE_PATTERN.match(namespace):
+        return CookieNamespace(
+            invalid_reason=(
+                f"{COOKIE_NAMESPACE_SETTING_NAME} may only contain ASCII letters, "
+                "digits, hyphen, and underscore (1-64 characters)."
+            ),
+        )
+
+    return CookieNamespace(value=namespace)
+
+
+def get_cookie_namespace() -> CookieNamespace:
+    return normalize_cookie_namespace(
+        getattr(settings, COOKIE_NAMESPACE_SETTING_NAME, None)
+    )
+
+
 def get_runtime_config() -> dict[str, object]:
-    return get_collapse_apps_policy().as_runtime_payload()
+    payload = get_collapse_apps_policy().as_runtime_payload()
+    namespace = get_cookie_namespace()
+    if namespace.value:
+        payload["cookieNamespace"] = namespace.value
+    return payload
 
 
 def format_invalid_setting_message(raw_value: object, invalid_reason: str) -> str:
     return (
         f"{SETTING_NAME} is invalid: {invalid_reason} "
         f"Received {raw_value!r}. The package will fall back to enabling all sidebar apps."
+    )
+
+
+def format_unknown_app_labels_message(unknown_labels: tuple[str, ...]) -> str:
+    labels = ", ".join(unknown_labels)
+    return (
+        f"{SETTING_NAME} lists app labels with no matching installed app: {labels}. "
+        "Those entries will never match a sidebar app group."
+    )
+
+
+def format_invalid_cookie_namespace_message(
+    raw_value: object, invalid_reason: str
+) -> str:
+    return (
+        f"{COOKIE_NAMESPACE_SETTING_NAME} is invalid: {invalid_reason} "
+        f"Received {raw_value!r}. The package will fall back to the default cookie name."
     )
