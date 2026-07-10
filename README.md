@@ -5,6 +5,7 @@
 [![Python versions](https://img.shields.io/pypi/pyversions/django-admin-collapse-apps.svg)](https://pypi.org/project/django-admin-collapse-apps/)
 [![Django versions](https://img.shields.io/badge/Django-4.2%20%7C%205.0%20%7C%205.1%20%7C%205.2%20%7C%206.0-092E20.svg)](https://www.djangoproject.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Latest on Django Packages](https://img.shields.io/badge/Django%20Packages-django--admin--collapse--apps-8c3c26.svg)](https://djangopackages.org/packages/p/django-admin-collapse-apps/)
 
 **Collapsible app groups for the built-in Django admin sidebar — no theme, no jQuery, no server-side state.**
 
